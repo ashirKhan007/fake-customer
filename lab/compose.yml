@@ -1,0 +1,76 @@
+# The lab: one web host with 18 small shops, one outgoing mail server, one mailbox
+# provider and its own DNS. Run "python lab/setup.py" first.
+name: fake-customer-lab
+
+services:
+  dns:
+    image: coredns/coredns:1.12.0
+    command: -conf /lab/Corefile
+    volumes: ["./generated:/lab:ro"]
+    networks: {lab: {ipv4_address: 198.51.100.53}}
+
+  site:
+    image: python:3.13-slim
+    command: python -u /app/site/app.py
+    environment: {PYTHONDONTWRITEBYTECODE: "1"}
+    volumes: ["./site:/app/site:ro", "./shops.py:/app/shops.py:ro"]
+    dns: 198.51.100.53
+    networks: {lab: {ipv4_address: 198.51.100.10}}
+    depends_on: [dns]
+
+  # The web host's outgoing mail server (Postfix + OpenDKIM).
+  mta:
+    image: boky/postfix@sha256:0632783c64183446c4edeae9092a2e015fdc0c4e8a3976bdf8878a7fc2146361
+    hostname: mta.webhost.test
+    environment:
+      DKIM_BACKEND: opendkim
+      ALLOWED_SENDER_DOMAINS: ${SENDER_DOMAINS:?run lab/up.sh}
+      SMTPD_SASL_USERS: ${SENDER_LOGINS:?run lab/up.sh}
+      POSTFIX_myhostname: mta.webhost.test
+      POSTFIX_mynetworks: 127.0.0.0/8
+      POSTFIX_smtpd_sender_restrictions: permit_sasl_authenticated,reject
+      POSTFIX_mydestination: keptlocal.test
+      # blocked.test: the host lets nothing out, so its mail goes to an address where nobody answers.
+      POSTFIX_sender_dependent_default_transport_maps: inline:{@blocked.test=smtp:[198.51.100.250]:25}
+      POSTFIX_smtp_connect_timeout: 5s
+      POSTFIX_smtp_tls_security_level: none
+      POSTFIX_inet_protocols: ipv4
+      LOG_FORMAT: plain
+    volumes:
+      - ./generated/dkim:/etc/opendkim/keys
+      - ./mta/local-mailbox.sh:/docker-init.db/local-mailbox.sh:ro
+    dns: 198.51.100.53
+    networks: {lab: {ipv4_address: 198.51.100.25}}
+    depends_on: [dns]
+
+  # The mailbox provider (Postfix, Dovecot, Rspamd): checks SPF, DKIM and DMARC for real.
+  mailbox:
+    image: mailserver/docker-mailserver:15
+    hostname: mx.mailhost.test
+    environment:
+      ENABLE_RSPAMD: 1
+      ENABLE_RSPAMD_REDIS: 1
+      RSPAMD_LEARN: 0
+      RSPAMD_GREYLISTING: 0
+      ENABLE_OPENDKIM: 0
+      ENABLE_OPENDMARC: 0
+      ENABLE_POLICYD_SPF: 0
+      ENABLE_AMAVIS: 0
+      ENABLE_SPAMASSASSIN: 0
+      ENABLE_CLAMAV: 0
+      ENABLE_FAIL2BAN: 0
+      ENABLE_UPDATE_CHECK: 0
+      ENABLE_QUOTAS: 1
+      MOVE_SPAM_TO_JUNK: 1
+      PERMIT_DOCKER: none
+      DOVECOT_INET_PROTOCOLS: ipv4
+      POSTFIX_INET_PROTOCOLS: ipv4
+      LOG_LEVEL: info
+    volumes: ["./generated/mailbox:/tmp/docker-mailserver"]
+    dns: 198.51.100.53
+    networks: {lab: {ipv4_address: 198.51.100.30}}
+    depends_on: [dns]
+
+networks:
+  lab:
+    ipam: {config: [{subnet: 198.51.100.0/24}]}

@@ -1,0 +1,4 @@
+# One lab shop checked with the normal command: see README, "Try it".
+site: {url: "http://wrongspf.test/contact/classic"}
+owner: {address: owner@wrongspf.test, password_env: LAB_PASSWORD, imap: {host: mx.mailhost.test, tls: false}}
+wait_seconds: 25

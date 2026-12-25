@@ -1,0 +1,31 @@
+# Copy to settings.yml. Passwords stay out of this file: password_env names an environment variable.
+# Only check a site that is yours, or whose owner has agreed.
+
+site:
+  url: https://www.example.com/contact
+  sending_domain: example.com     # the domain your form's mail comes from
+  sends_autoreply: false          # true if visitors get an automatic "we got your message"
+  # fields: {order-number: "1234"}  # for fields the checker cannot guess
+  # success_text: "We'll be in touch"
+
+owner:                            # the mailbox that should receive the form's mail
+  address: hello@example.com
+  password_env: OWNER_PASSWORD    # Gmail and Outlook need an app password
+  imap: {host: imap.example.com}
+
+# Optional. The fake customer's own mailbox: refusals and automatic replies land here.
+# customer:
+#   address: fake.customer@example.net
+#   password_env: CUSTOMER_PASSWORD
+#   imap: {host: imap.example.net}
+
+# Optional. An account for a plain test mail to the owner, sent only when the form's mail is missing.
+# control:
+#   from: fake.customer@example.net
+#   password_env: CUSTOMER_PASSWORD
+#   host: smtp.example.net
+
+# Optional, and the most useful: the web host's Postfix log.
+# mail_log: /var/log/mail.log
+
+wait_seconds: 180
