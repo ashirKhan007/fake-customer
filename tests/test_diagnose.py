@@ -61,6 +61,15 @@ def test_page_fault_is_named_even_when_the_mailbox_is_unreadable():
     assert diagnose(sent(page_status=500, mailbox_error="login failed")).cause == "page_down"
 
 
+def test_checker_without_network_does_not_blame_the_site():
+    finding = diagnose(sent(page_status=None, page_error="net::ERR_NAME_NOT_RESOLVED", mailbox_error="timeout", mailbox_unreachable=True))
+    assert finding.cause == "checker_offline" and not finding.tested
+
+
+def test_site_that_is_down_is_still_named_when_the_mailbox_answers():
+    assert diagnose(sent(page_status=None, page_error="net::ERR_CONNECTION_REFUSED")).cause == "page_down"
+
+
 def test_no_evidence_beyond_a_missing_mail_gives_a_list_not_a_guess():
     finding = diagnose(sent())
     assert finding.cause == "unclear" and "never_sent" in finding.causes and "wrong_recipient" in finding.causes

@@ -37,6 +37,8 @@ def diagnose(e: Evidence) -> Finding:
 
 
 def website(e):
+    if e.page_error and e.mailbox_unreachable:  # two unrelated places at once: look at ourselves first
+        return Finding(["checker_offline"], [e.page_error, e.mailbox_error])
     if e.page_error or e.page_status is None or e.page_status >= 400:
         return Finding(["page_down"], [e.page_error or f"the page answered with HTTP {e.page_status}"])
     if not e.form_found:

@@ -1,0 +1,25 @@
+# Four lab shops: one healthy, one with a wrong SPF record, one that never sends, one behind a captcha.
+pushgateway: http://pushgateway:9091
+alerts: {format: configmap}
+sites:
+  healthy:
+    secret: lab-mailboxes
+    settings:
+      site: {url: "http://healthy.test/contact/ajax"}
+      owner: {address: owner@healthy.test, password_env: LAB_PASSWORD, imap: &imap {host: mx.mailhost.test, tls: false}}
+  wrongspf:
+    secret: lab-mailboxes
+    settings:
+      site: {url: "http://wrongspf.test/contact/classic"}
+      owner: {address: owner@wrongspf.test, password_env: LAB_PASSWORD, imap: *imap}
+  neversent:
+    secret: lab-mailboxes
+    settings:
+      wait_seconds: 25
+      site: {url: "http://neversent.test/contact/iframe"}
+      owner: {address: owner@neversent.test, password_env: LAB_PASSWORD, imap: *imap}
+  captcha:
+    secret: lab-mailboxes
+    settings:
+      site: {url: "http://captcha.test/contact/classic"}
+      owner: {address: owner@captcha.test, password_env: LAB_PASSWORD, imap: *imap}

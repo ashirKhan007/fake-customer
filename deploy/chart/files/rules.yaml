@@ -1,0 +1,21 @@
+groups:
+  - name: fake-customer
+    rules:
+      - alert: ContactFormMailLost
+        expr: fake_customer_problem{where!="not tested"} == 1
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.site }}: messages from the contact form do not reach the inbox"
+          description: "{{ $labels.what }} {{ $labels.fix }}"
+      - alert: ContactFormNotTested
+        expr: fake_customer_problem{where="not tested"} == 1
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.site }}: the contact form could not be tested"
+          description: "{{ $labels.what }} {{ $labels.fix }}"
+      - alert: ContactFormCheckStopped
+        expr: time() - fake_customer_last_run_timestamp_seconds > STALE_HOURS * 3600
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.site }}: no check for {{ $value | humanizeDuration }}"
+          description: "The checker itself is not running. Look at its CronJob and the last Job's log."

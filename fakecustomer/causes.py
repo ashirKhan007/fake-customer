@@ -37,6 +37,8 @@ CAUSES = {
     "spam_content": ("receiving", "The message is in the spam folder although the sender is proven.",
                      "Mark it as not spam, and allow your own form's address in the mailbox's filter."),
     # the check itself could not be completed
+    "checker_offline": ("not tested", "The checker reached neither the website nor the mailbox, so its own network is the likely problem.",
+                        "Check DNS and outgoing access where the checker runs."),
     "captcha": ("not tested", "The form has a captcha, so an automatic visitor must not send it.",
                 "Give the checker a test page without the captcha, or use the captcha's official test keys."),
     "form_not_filled": ("not tested", "The checker could not fill in the form correctly.",

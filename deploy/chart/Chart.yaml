@@ -1,0 +1,6 @@
+apiVersion: v2
+name: fake-customer
+description: Checks contact forms every day and alerts when their email gets lost
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

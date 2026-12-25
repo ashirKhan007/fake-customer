@@ -1,0 +1,86 @@
+# A minimal Prometheus, Pushgateway and Grafana for the lab. In a real cluster use the ones you already have.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: prometheus, namespace: monitoring}
+data:
+  prometheus.yml: |
+    global: {scrape_interval: 5s, evaluation_interval: 5s}
+    rule_files: [/rules/*.yaml]
+    scrape_configs:
+      - job_name: pushgateway
+        honor_labels: true
+        static_configs: [{targets: ["pushgateway:9091"]}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: grafana, namespace: monitoring}
+data:
+  datasource.yaml: |
+    apiVersion: 1
+    datasources: [{name: Prometheus, type: prometheus, url: "http://prometheus:9090", isDefault: true}]
+  dashboards.yaml: |
+    apiVersion: 1
+    providers: [{name: lab, type: file, options: {path: /dashboards}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: pushgateway, namespace: monitoring}
+spec:
+  selector: {matchLabels: {app: pushgateway}}
+  template:
+    metadata: {labels: {app: pushgateway}}
+    spec:
+      containers: [{name: pushgateway, image: "prom/pushgateway:v1.11.5", readinessProbe: {httpGet: {path: /-/ready, port: 9091}}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus, namespace: monitoring}
+spec:
+  selector: {matchLabels: {app: prometheus}}
+  template:
+    metadata: {labels: {app: prometheus}}
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.17.0
+          readinessProbe: {httpGet: {path: /-/ready, port: 9090}}
+          volumeMounts: [{name: config, mountPath: /etc/prometheus}, {name: rules, mountPath: /rules}]
+      volumes: [{name: config, configMap: {name: prometheus}}, {name: rules, configMap: {name: fake-customer-rules}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana, namespace: monitoring}
+spec:
+  selector: {matchLabels: {app: grafana}}
+  template:
+    metadata: {labels: {app: grafana}}
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:13.4.1
+          env:
+            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
+            - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
+            - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
+            - {name: GF_PLUGINS_PREINSTALL_DISABLED, value: "true"}
+          readinessProbe: {httpGet: {path: /api/health, port: 3000}}
+          volumeMounts:
+            - {name: config, mountPath: /etc/grafana/provisioning/datasources/datasource.yaml, subPath: datasource.yaml}
+            - {name: config, mountPath: /etc/grafana/provisioning/dashboards/dashboards.yaml, subPath: dashboards.yaml}
+            - {name: dashboard, mountPath: /dashboards}
+      volumes: [{name: config, configMap: {name: grafana}}, {name: dashboard, configMap: {name: fake-customer-dashboard}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: pushgateway, namespace: monitoring}
+spec: {selector: {app: pushgateway}, ports: [{port: 9091}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus, namespace: monitoring}
+spec: {selector: {app: prometheus}, ports: [{port: 9090}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: grafana, namespace: monitoring}
+spec: {selector: {app: grafana}, ports: [{port: 3000}]}

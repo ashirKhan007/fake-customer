@@ -67,7 +67,7 @@ def main():
     zone("customer.test", f'@ IN MX 10 mx.mailhost.test.\n@ IN TXT "v=spf1 ip4:{MX} -all"\n_dmarc IN TXT "v=DMARC1; p=reject"\n')
     zone("100.51.198.in-addr.arpa", "25 IN PTR mta.webhost.test.\n30 IN PTR mx.mailhost.test.\n")
     (OUT / "Corefile").write_text(
-        "test 100.51.198.in-addr.arpa {\n  auto {\n    directory /lab/zones\n  }\n}\n"
+        "test 100.51.198.in-addr.arpa {\n  auto {\n    directory /lab/zones\n    reload 5s\n  }\n}\n"
         ". {\n  template ANY ANY {\n    rcode NXDOMAIN\n  }\n}\n"
     )
 

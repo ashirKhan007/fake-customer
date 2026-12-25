@@ -28,6 +28,7 @@ def collect(config, screenshot=None) -> Evidence:
                 boxes["customer"] = open_box(customer)
         except (imaplib.IMAP4.error, OSError) as error:
             e.mailbox_error = f"{type(error).__name__}: {error}"
+            e.mailbox_unreachable = isinstance(error, OSError)
             return look_at_page_only(site, visitor, token, e, screenshot)
 
         browser.run(site, visitor, token, e, screenshot)

@@ -39,6 +39,7 @@ class Evidence:
     page_says: str = "unclear"  # success, error or unclear
     # the owner's mailbox
     mailbox_error: str = ""
+    mailbox_unreachable: bool = False  # no connection at all, as opposed to a refused login
     owner_mail: Mail | None = None
     mailbox_full: bool | None = None  # None: the provider does not say
     control_arrived: bool | None = None  # None: no control mail was sent

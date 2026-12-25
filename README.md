@@ -44,7 +44,7 @@ inbox. In that case the tool lists the possibilities and says what access would 
 | Website | page down, no form, dead button, server error, mail never sent, wrong recipient |
 | Sending | mail login refused, sender refused, outgoing mail blocked, visitor's address used as sender, SPF/DKIM/DMARC failing, mail kept on the web server |
 | Receiving | broken MX record, full or missing mailbox, spam folder, accepted but not in the mailbox |
-| Not tested | captcha, a field it cannot fill in, unreadable mailbox |
+| Not tested | captcha, a field it cannot fill in, unreadable mailbox, the checker's own network |
 
 The list follows a public count of [150 solved contact form cases](https://dev.to/tusharbhendarkar/website-contact-form-not-sending-email-what-broke-in-150-real-cases-305).
 Those cases are not a random sample, and their author sells form repairs, so we use them for which faults exist, not for how common each one is.
@@ -74,6 +74,29 @@ docker run --rm --init -e OWNER_PASSWORD -v "$PWD/settings.yml:/settings.yml:ro"
 The exit code is 0 when the mail arrived, 1 when it did not and 2 when the check could not be done, so any scheduler or CI can run it.
 `--json` prints all the evidence.
 
+## Run it every day on Kubernetes
+
+![Grafana dashboard: one shop's mail arrives, two are lost, one could not be tested, each with the cause and what to do](docs/dashboard.png)
+
+The Helm chart in `deploy/chart` makes one CronJob per site. Each run sends its finding to a Prometheus Pushgateway, and three alerts watch it:
+
+| Alert | Meaning |
+|---|---|
+| ContactFormMailLost | The form's mail does not reach the inbox. The alert carries the cause and the fix. |
+| ContactFormNotTested | The check could not be done, for example because of a captcha. |
+| ContactFormCheckStopped | The checker itself has been silent for 26 hours. Silence is never read as "all good". |
+
+```bash
+kubectl create secret generic shop-mailboxes --from-literal=OWNER_PASSWORD=...
+helm install fake-customer deploy/chart -f my-values.yaml     # see deploy/chart/values.yaml
+```
+
+Send these alerts somewhere other than the mailbox being checked, or you will not hear that it is broken.
+
+CI proves the whole loop in a fresh cluster: four shops are checked, the right alerts fire, the SPF record is changed to what the alert
+advises, the shop is checked again, and its alert goes away. To repeat it after `./lab/up.sh`: `./lab/k8s/up.sh && ./lab/k8s/test.sh`
+(needs kind, kubectl, Helm and jq).
+
 ## Why it is built this way
 
 - **Evidence first, conclusion second.** One part collects what happened, another turns it into a cause. The rules can be
@@ -83,6 +106,9 @@ The exit code is 0 when the mail arrived, 1 when it did not and 2 when the check
 - **Extra questions only when needed.** DNS is read only when mail is missing or in spam, and the plain test mail is only
   sent when the form's mail is missing.
 - **A person makes the change.** The tool suggests the DNS record or setting. It never changes a site, DNS or a mailbox.
+- **It suspects itself first.** If it reaches neither the site nor the mailbox, it reports its own network, not a broken site.
+  The first cluster test showed why: it had no route to the shops and blamed all four of them.
+- **It costs little.** One short job a day per site: seconds when the mail arrives, a few minutes when it is missing. Nothing keeps running in between.
 - **It stops where it should.** It does not try to get past a captcha, and it never marks mail as read.
 
 ## Limits

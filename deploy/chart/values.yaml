@@ -1,0 +1,35 @@
+image:
+  repository: fake-customer   # build it from this repository's Dockerfile and push it to your own registry
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# When to check. Each run sends one test message to the owner's inbox. The browser runs for seconds when the mail
+# arrives, and a few minutes when it has to wait for a missing one.
+schedule: "17 6 * * *"
+timeZone: Etc/UTC
+
+pushgateway: http://pushgateway.monitoring:9091
+
+# One entry per site. settings is the same as settings.example.yml. Passwords come from an existing Secret
+# whose keys are the names used in password_env.
+sites: {}
+#  shop:
+#    secret: shop-mailboxes
+#    schedule: "0 7 * * *"      # optional
+#    settings:
+#      site: {url: https://www.example.com/contact, sending_domain: example.com}
+#      owner: {address: hello@example.com, password_env: OWNER_PASSWORD, imap: {host: imap.example.com}}
+
+alerts:
+  # prometheusrule: for the Prometheus Operator. configmap: a plain rules file. none: no alerts.
+  format: prometheusrule
+  labels: {}                    # labels your Prometheus selects rules by, e.g. {release: kube-prometheus-stack}
+  staleHours: 26                # no report for this long means that the checker itself is broken
+
+dashboard:
+  enabled: true
+  labels: {grafana_dashboard: "1"}   # the label Grafana's sidecar looks for
+
+resources:
+  requests: {cpu: 100m, memory: 300Mi}
+  limits: {memory: 1Gi}
